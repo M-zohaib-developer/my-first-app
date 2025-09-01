@@ -1,0 +1,105 @@
+"use client";
+import { useState, useEffect } from "react";
+
+interface Ticket {
+  id: number;
+  userEmail: string;
+  message: string;
+  status: "open" | "resolved";
+}
+
+export default function SupportManagement() {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const stored = localStorage.getItem("tickets");
+    if (stored) setTickets(JSON.parse(stored));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("tickets", JSON.stringify(tickets));
+  }, [tickets]);
+
+  const addTicket = () => {
+    if (!message.trim()) return alert("Message cannot be empty.");
+    const newTicket: Ticket = {
+      id: Date.now(),
+      userEmail: "user@example.com",
+      message,
+      status: "open",
+    };
+    setTickets([...tickets, newTicket]);
+    setMessage("");
+  };
+
+  const toggleStatus = (id: number) => {
+    setTickets(
+      tickets.map((t) =>
+        t.id === id
+          ? { ...t, status: t.status === "open" ? "resolved" : "open" }
+          : t
+      )
+    );
+  };
+
+  return (
+    <div className="bg-white p-6 rounded-lg shadow-md">
+      <h2 className="text-xl font-semibold mb-4">Support Management</h2>
+
+      {/* New Ticket */}
+      <div className="flex gap-4 mb-6">
+        <input
+          type="text"
+          placeholder="Support message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          className="border px-4 py-2 rounded w-full"
+        />
+        <button
+          onClick={addTicket}
+          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+        >
+          Add Ticket
+        </button>
+      </div>
+
+      {/* Tickets Table */}
+      <table className="w-full border">
+        <thead>
+          <tr className="bg-gray-200">
+            <th className="p-2 border">User Email</th>
+            <th className="p-2 border">Message</th>
+            <th className="p-2 border">Status</th>
+            <th className="p-2 border">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tickets.length === 0 ? (
+            <tr>
+              <td colSpan={4} className="p-4 text-center">
+                No tickets found
+              </td>
+            </tr>
+          ) : (
+            tickets.map((t) => (
+              <tr key={t.id} className="text-center">
+                <td className="p-2 border">{t.userEmail}</td>
+                <td className="p-2 border">{t.message}</td>
+                <td className="p-2 border">{t.status}</td>
+                <td className="p-2 border">
+                  <button
+                    onClick={() => toggleStatus(t.id)}
+                    className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"
+                  >
+                    Toggle Status
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
