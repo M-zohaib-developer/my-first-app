@@ -9,26 +9,48 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validation
     if (!email || !password) {
       alert("Please enter email and password.");
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      alert("Please enter a valid email address (e.g., user@example.com).");
-      return;
-    }
+    try {
+      const res = await fetch(
+        "https://15c3b17acf34.ngrok-free.app/auth/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        }
+      );
 
-    // Check Admin
-    if (email === "mzohaib@gmail.com" && password === "admin123") {
-      router.push("/admin"); // Redirect to Admin Dashboard
-    } else {
-      alert("Invalid credentials or not an admin user.");
+      if (!res.ok) {
+        alert("Invalid email or password.");
+        return;
+      }
+
+      const data = await res.json();
+      console.log("Login Response:", data);
+
+      // 🔑 Token store
+      if (data.access_token) {
+        localStorage.setItem("token", data.access_token);
+      }
+
+      // 🔐 Role / user_type check
+      if (data.user_type === "admin") {
+        router.push("/admin");
+      } else if (data.user_type === "client") {
+        router.push("/client");
+      } else {
+        alert("Unknown role.");
+      }
+    } catch (err) {
+      console.error("Login error:", err);
+      alert("Something went wrong. Try again.");
     }
   };
 
@@ -50,8 +72,8 @@ export default function LoginPage() {
           width: "360px",
           minHeight: "500px",
           backgroundColor: "white",
-          borderRadius: "8px",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+          borderRadius: "12px",
+          boxShadow: "0 6px 30px rgba(0,0,0,0.2)",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
@@ -84,7 +106,7 @@ export default function LoginPage() {
           }}
         >
           {/* Logo */}
-          <div style={{ marginBottom: "20px" }}>
+          <div style={{ marginBottom: "20px", textAlign: "center" }}>
             <Image src="/image.png" alt="MoboCheck" width={160} height={50} />
           </div>
 
@@ -149,13 +171,13 @@ export default function LoginPage() {
               marginTop: "10px",
               width: "100%",
               padding: "12px",
-              backgroundColor: "white",
-              border: "1px solid #ccc",
+              backgroundColor: "#43b02a",
+              border: "none",
               borderRadius: "30px",
               fontWeight: "600",
-              color: "#1f2a3c",
+              color: "white",
               cursor: "pointer",
-              boxShadow: "0 3px 6px rgba(0,0,0,0.2)",
+              transition: "0.3s",
             }}
           >
             LOG IN →
